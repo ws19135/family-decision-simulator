@@ -1,0 +1,694 @@
+<meta charset="UTF-8">
+<title>家庭重大決策模擬器</title>
+<style>
+  :root{
+    --paper:#F5F5F0; --paper-raised:#FFFFFE; --ink:#252420; --ink-soft:#726C5E; --ink-faint:#A39C8A;
+    --line:#E1DECE; --primary:#2B5A54; --primary-soft:#E4EDE9; --warm:#C1622A; --warm-soft:#F6E6D9;
+    --high:#B23A48; --high-soft:#F6E1E2; --mid:#A5790A; --mid-soft:#F2E7CD; --low:#4C7A63; --low-soft:#DFEBE3;
+    --good:#3F7D5C; --good-soft:#DEEBE3;
+    --input:#FDF3D0; --input-line:#D9C271;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"]{
+    --paper:#1B1E1B; --paper-raised:#242822; --ink:#EDEAE0; --ink-soft:#B3AC98; --ink-faint:#7C7666;
+    --line:#3A3D34; --primary:#7FBBAE; --primary-soft:#26332E; --warm:#E0935C; --warm-soft:#3A2A1D;
+    --high:#E38B92; --high-soft:#3A2224; --mid:#E0C067; --mid-soft:#332B14; --low:#8FBBA3; --low-soft:#213028;
+    --good:#8FBBA3; --good-soft:#1E2C24;
+    --input:#3A331A; --input-line:#8A7333;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased;}
+  .num{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;}
+  .wrap{max-width:1080px;margin:0 auto;padding:20px 18px 80px;}
+
+  header.top{padding:6px 0 14px;border-bottom:1px solid var(--line);margin-bottom:16px;}
+  header.top .eyebrow{font-size:11.5px;letter-spacing:.08em;color:var(--warm);font-weight:700;text-transform:uppercase;}
+  header.top h1{font-size:21px;margin:5px 0 6px;font-weight:800;}
+  header.top p{margin:0;color:var(--ink-soft);font-size:12.5px;max-width:70ch;}
+
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 18px;position:sticky;top:0;background:var(--paper);padding:8px 0;z-index:5;}
+  .tab-btn{font-size:12.5px;font-weight:700;padding:8px 14px;border-radius:8px 8px 0 0;border:1px solid var(--line);border-bottom:none;background:var(--paper-raised);color:var(--ink-soft);cursor:pointer;}
+  .tab-btn.active{color:var(--primary);background:var(--primary-soft);border-color:var(--primary);}
+  .tab-btn:hover{color:var(--primary);}
+
+  .pane{display:none;}
+  .pane.active{display:block;}
+
+  .card{background:var(--paper-raised);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px;}
+  .card h2{font-size:15px;margin:0 0 4px;}
+  .card .lede{color:var(--ink-soft);font-size:12.5px;margin:0 0 14px;}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  @media (max-width:760px){.grid2,.grid3{grid-template-columns:1fr;}}
+
+  .field-group{margin-bottom:16px;}
+  .field-group h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-faint);margin:0 0 8px;font-weight:700;}
+  .field{display:grid;grid-template-columns:1fr 130px;align-items:center;gap:8px;margin-bottom:6px;}
+  .field label{font-size:12.5px;color:var(--ink);}
+  .field input[type=number], .field input[type=text], .field select{
+    width:100%;padding:6px 8px;border:1px solid var(--input-line);border-radius:6px;background:var(--input);
+    color:var(--ink);font-size:12.5px;text-align:right;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  .field select{text-align:left;font-family:inherit;}
+  .field.formula input{background:var(--primary-soft);border-color:var(--primary);color:var(--primary);font-weight:700;pointer-events:none;}
+
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;}
+  @media (max-width:760px){.kpi-row{grid-template-columns:repeat(2,1fr);}}
+  .kpi{background:var(--paper-raised);border:1px solid var(--line);border-radius:10px;padding:12px 14px;}
+  .kpi .l{font-size:10.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px;}
+  .kpi .v{font-size:17px;font-weight:800;}
+  .kpi .v.good{color:var(--good);}
+  .kpi .v.bad{color:var(--high);}
+
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;}
+  table{border-collapse:collapse;width:100%;min-width:520px;font-size:12.5px;}
+  th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);background:var(--paper);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;}
+  td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  td.r{text-align:right;}
+
+  .cat-block{margin-bottom:14px;}
+  .cat-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+  .cat-head h3{font-size:12.5px;margin:0;color:var(--ink);}
+  .stress-row{display:grid;grid-template-columns:22px 1fr 90px 70px;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px dashed var(--line);font-size:12px;}
+  .stress-row input[type=checkbox]{width:16px;height:16px;}
+  .stress-row input[type=number]{width:100%;padding:4px 6px;border:1px solid var(--input-line);background:var(--input);border-radius:5px;font-size:11.5px;text-align:right;font-family:ui-monospace,monospace;}
+  .stress-row .name{color:var(--ink);}
+  .stress-row.selected .name{font-weight:700;color:var(--primary);}
+  .counter{font-size:12.5px;padding:6px 12px;border-radius:8px;background:var(--primary-soft);color:var(--primary);font-weight:700;display:inline-block;margin-bottom:12px;}
+  .counter.over{background:var(--high-soft);color:var(--high);}
+
+  .lever-row{display:flex;align-items:center;gap:10px;background:var(--warm-soft);border-radius:8px;padding:10px 14px;margin-bottom:8px;font-size:12.5px;}
+  .lever-row select, .lever-row input{padding:5px 8px;border-radius:6px;border:1px solid var(--input-line);background:var(--input);font-size:12px;}
+
+  .light{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;}
+  .light.green{background:var(--good-soft);color:var(--good);}
+  .light.yellow{background:var(--mid-soft);color:var(--mid);}
+  .light.red{background:var(--high-soft);color:var(--high);}
+  .dot{width:8px;height:8px;border-radius:50%;background:currentColor;}
+
+  .rec-list{margin:0;padding-left:18px;font-size:12.5px;}
+  .rec-list li{margin-bottom:8px;}
+
+  .bar-chart{display:flex;align-items:flex-end;gap:20px;height:140px;padding:10px 6px 0;}
+  .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;}
+  .bar{width:60%;border-radius:6px 6px 0 0;transition:height .2s;}
+  .bar-col .val{font-size:11px;margin-bottom:4px;font-weight:700;}
+  .bar-col .lbl{font-size:11px;color:var(--ink-soft);margin-top:6px;}
+
+  .btn{font-size:12.5px;font-weight:700;padding:9px 16px;border-radius:8px;border:none;background:var(--primary);color:#fff;cursor:pointer;}
+  .btn:hover{opacity:.9;}
+  .btn.secondary{background:var(--paper-raised);color:var(--primary);border:1px solid var(--primary);}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:8px;font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;}
+  .toast.show{opacity:1;}
+
+  .demo-note{background:var(--primary-soft);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--ink);margin-bottom:14px;}
+  footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-faint);text-align:center;}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">陪跑班學員工具 · 互動原型</div>
+    <h1>家庭重大決策模擬器</h1>
+    <p>已依上一輪確認的5個設計判斷點建好。目前已填入示範家庭的數字，妳可以直接切換分頁試互動，也可以清空改填自己的數字。這是驗證邏輯用的原型，不是最終Excel檔。</p>
+  </header>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div id="panes"></div>
+
+  <footer>家庭重大決策模擬器 · 互動原型 · 僅供邏輯驗證，非投資建議</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+// ---------- helpers ----------
+function fmt(n){ if(n===null||n===undefined||isNaN(n)) return "0"; return Math.round(n).toLocaleString('zh-TW'); }
+function pmt(principal, annualRatePct, years){
+  var r = (annualRatePct/100)/12, n = years*12;
+  if(n<=0) return 0;
+  if(r===0) return principal/n;
+  return principal * r / (1-Math.pow(1+r,-n));
+}
+function $(id){ return document.getElementById(id); }
+function el(tag, cls, html){ var e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e; }
+
+// ---------- state ----------
+var S = {
+  income: {p1:130000, p2:100000, rent:0, other:0, bonusAnnual:600000, otherIrregAnnual:0},
+  expense: {basic:60000, housing:0, insurance:15000, edu:20000, parents:15000, medical:5000, transport:8000, annualMisc:120000, other:5000, invest:0},
+  asset: {cash:1200000, deposit:3000000, moneymarket:0, stocks:0, insuranceCV:0, homeVal:20000000, rentalVal:0, other:0},
+  liability: {homeLoan:0, rentalLoan:0, creditLoan:0, carLoan:0, ccRevolve:0, other:0},
+  loan: {yearsLeft:30, rate:2.2},
+  decision: {
+    type:"買房",
+    oneTime:{down:0, closing:0, tax:1200000, renovation:2500000, furniture:1000000, biz:0, medical:0, saleProceeds:0, newLoan:25600000, otherIn:0, otherOut:0},
+    monthly:{incomeDelta:0, newMortgage:0, newRent:0, edu:0, care:0, insurance:0, living:0, investDelta:1000000/1, other:0}
+  },
+  lever:{ keepRental:"是", deferInvest:"否", renovAdjustPct:0 },
+  thresholds:{ safeBalance:20000, safeMonths:6, warnMonths:3 }
+};
+// demo: 每月固定投資 目標為一次性投入的ETF（不是月投），修正為0，改放在一次性
+S.decision.monthly.investDelta = 0;
+S.decision.oneTime.newLoan = 25600000;
+S.decision.monthly.newMortgage = pmt(25600000, 2.2+0, 30); // placeholder, recompute below with lever
+S.decision.oneTime.otherOut = 10000000; // 預計投入ETF 1000萬，可被"暫緩投資"槓桿歸零
+S.decision.monthly.newRent = 38000; // 老房出租收入（保留出租槓桿生效時）
+
+var STRESS = [
+  {cat:"① 收入中斷", name:"一人失業3個月", kind:"incomeFixed", val:0, months:3, applied:"income"},
+  {cat:"① 收入中斷", name:"一人失業6個月", kind:"incomeFixed", val:0, months:6, applied:"income"},
+  {cat:"① 收入中斷", name:"一人失業12個月", kind:"incomeFixed", val:0, months:12, applied:"income"},
+  {cat:"① 收入中斷", name:"家庭收入減少20%", kind:"incomePct", val:20, months:12, applied:"income"},
+  {cat:"① 收入中斷", name:"家庭收入減少50%", kind:"incomePct", val:50, months:6, applied:"income"},
+  {cat:"① 收入中斷", name:"年終獎金歸零", kind:"expenseFixed", val:0, months:12, applied:"income", annualZero:true},
+  {cat:"① 收入中斷", name:"創業或接案收入減少50%", kind:"incomePct", val:50, months:6, applied:"income", scope:"other"},
+
+  {cat:"② 負債成本上升", name:"房貸利率增加0.5%", kind:"rate", val:0.5, months:0, applied:"rate"},
+  {cat:"② 負債成本上升", name:"房貸利率增加1%", kind:"rate", val:1, months:0, applied:"rate"},
+  {cat:"② 負債成本上升", name:"房貸利率增加2%", kind:"rate", val:2, months:0, applied:"rate"},
+  {cat:"② 負債成本上升", name:"房貸寬限期結束", kind:"expensePctOfHousing", val:30, months:0, applied:"expense"},
+  {cat:"② 負債成本上升", name:"新增信貸月付金", kind:"expenseFixed", val:15000, months:0, applied:"expense"},
+
+  {cat:"③ 突發大額支出", name:"醫療支出30萬元", kind:"oneTime", val:300000, months:0, applied:"cash"},
+  {cat:"③ 突發大額支出", name:"醫療支出50萬元", kind:"oneTime", val:500000, months:0, applied:"cash"},
+  {cat:"③ 突發大額支出", name:"房屋修繕50萬元", kind:"oneTime", val:500000, months:0, applied:"cash"},
+  {cat:"③ 突發大額支出", name:"汽車維修20萬元", kind:"oneTime", val:200000, months:0, applied:"cash"},
+  {cat:"③ 突發大額支出", name:"稅務或法律支出", kind:"oneTime", val:150000, months:0, applied:"cash"},
+  {cat:"③ 突發大額支出", name:"自訂一次性支出", kind:"oneTime", val:0, months:0, applied:"cash"},
+
+  {cat:"④ 家庭責任增加", name:"每月教育費增加2萬元", kind:"expenseFixed", val:20000, months:0, applied:"expense"},
+  {cat:"④ 家庭責任增加", name:"每月照顧費增加3萬元", kind:"expenseFixed", val:30000, months:0, applied:"expense"},
+  {cat:"④ 家庭責任增加", name:"生小孩後支出增加", kind:"expenseFixed", val:15000, months:0, applied:"expense"},
+  {cat:"④ 家庭責任增加", name:"其中一人留職停薪", kind:"incomeFixed", val:0, months:6, applied:"income"},
+  {cat:"④ 家庭責任增加", name:"孝親費增加", kind:"expenseFixed", val:10000, months:0, applied:"expense"},
+
+  {cat:"⑤ 投資市場下跌", name:"投資資產下跌10%", kind:"assetPct", val:10, months:0, applied:"asset"},
+  {cat:"⑤ 投資市場下跌", name:"投資資產下跌20%", kind:"assetPct", val:20, months:0, applied:"asset"},
+  {cat:"⑤ 投資市場下跌", name:"投資資產下跌30%", kind:"assetPct", val:30, months:0, applied:"asset"},
+  {cat:"⑤ 投資市場下跌", name:"投資配息減少30%", kind:"incomePct", val:5, months:12, applied:"income", scope:"dividend"},
+
+  {cat:"⑥ 房地產壓力", name:"出租房空租2個月", kind:"rentalZero", val:0, months:2, applied:"rent"},
+  {cat:"⑥ 房地產壓力", name:"出租房空租6個月", kind:"rentalZero", val:0, months:6, applied:"rent"},
+  {cat:"⑥ 房地產壓力", name:"租金下降20%", kind:"rentalPct", val:20, months:12, applied:"rent"},
+  {cat:"⑥ 房地產壓力", name:"房屋修繕30萬元", kind:"oneTime", val:300000, months:0, applied:"cash"},
+  {cat:"⑥ 房地產壓力", name:"房屋出售價格低於預期10%", kind:"assetPct", val:10, months:0, applied:"homeAsset"},
+  {cat:"⑥ 房地產壓力", name:"房屋延後一年才能出售", kind:"note", val:0, months:12, applied:"note"},
+
+  {cat:"⑦ 生活成本上升", name:"必要生活支出增加5%", kind:"expensePct", val:5, months:12, applied:"expense"},
+  {cat:"⑦ 生活成本上升", name:"必要生活支出增加10%", kind:"expensePct", val:10, months:12, applied:"expense"},
+  {cat:"⑦ 生活成本上升", name:"必要生活支出增加20%", kind:"expensePct", val:20, months:12, applied:"expense"},
+  {cat:"⑦ 生活成本上升", name:"保費增加", kind:"expenseFixed", val:5000, months:0, applied:"expense"},
+  {cat:"⑦ 生活成本上升", name:"學費增加", kind:"expenseFixed", val:8000, months:0, applied:"expense"},
+  {cat:"⑦ 生活成本上升", name:"管理費與交通費增加", kind:"expenseFixed", val:3000, months:0, applied:"expense"},
+
+  {cat:"⑧ 事業與多元收入波動", name:"事業收入下降20%", kind:"incomePct", val:20, months:12, applied:"income", scope:"other"},
+  {cat:"⑧ 事業與多元收入波動", name:"事業收入下降50%", kind:"incomePct", val:50, months:6, applied:"income", scope:"other"},
+  {cat:"⑧ 事業與多元收入波動", name:"主要客戶流失", kind:"incomePct", val:30, months:6, applied:"income", scope:"other"},
+  {cat:"⑧ 事業與多元收入波動", name:"收款延遲3個月", kind:"oneTime", val:100000, months:0, applied:"cash"},
+  {cat:"⑧ 事業與多元收入波動", name:"收款延遲6個月", kind:"oneTime", val:200000, months:0, applied:"cash"},
+  {cat:"⑧ 事業與多元收入波動", name:"創業追加投入", kind:"oneTime", val:300000, months:0, applied:"cash"}
+];
+STRESS.forEach(function(s,i){ s.id="s"+i; s.severity=s.val; s.selected=false; });
+
+// ---------- base metrics ----------
+function baseMetrics(){
+  var inc = S.income, exp = S.expense, ast = S.asset, lia = S.liability;
+  var monthlyFixedIncome = inc.p1+inc.p2+inc.rent+inc.other;
+  var irregularAvg = (inc.bonusAnnual+inc.otherIrregAnnual)/12;
+  var avgMonthlyIncome = monthlyFixedIncome + irregularAvg;
+  var necessaryExpense = exp.basic+exp.housing+exp.insurance+exp.edu+exp.parents+exp.medical+exp.transport+exp.annualMisc/12+exp.other;
+  var totalAssets = ast.cash+ast.deposit+ast.moneymarket+ast.stocks+ast.insuranceCV+ast.homeVal+ast.rentalVal+ast.other;
+  var totalLiab = lia.homeLoan+lia.rentalLoan+lia.creditLoan+lia.carLoan+lia.ccRevolve+lia.other;
+  var netAssets = totalAssets-totalLiab;
+  var liquidCash = ast.cash+ast.deposit+ast.moneymarket;
+  var monthlySurplus = avgMonthlyIncome - necessaryExpense - exp.invest;
+  var reserveMonths = necessaryExpense>0 ? liquidCash/necessaryExpense : 0;
+  return {monthlyFixedIncome:monthlyFixedIncome, irregularAvg:irregularAvg, avgMonthlyIncome:avgMonthlyIncome,
+    necessaryExpense:necessaryExpense, totalAssets:totalAssets, totalLiab:totalLiab, netAssets:netAssets,
+    liquidCash:liquidCash, monthlySurplus:monthlySurplus, reserveMonths:reserveMonths};
+}
+
+function decisionMetrics(base){
+  var d = S.decision, lev = S.lever;
+  var oneTimeOut = d.oneTime.down+d.oneTime.closing+d.oneTime.tax+
+    (d.oneTime.renovation*(1+lev.renovAdjustPct/100))+d.oneTime.furniture+d.oneTime.biz+d.oneTime.medical+d.oneTime.otherOut;
+  var deferredInvest = lev.deferInvest==="是";
+  var etfOutflow = deferredInvest ? 0 : (d.oneTime.otherOut>0? 0 : 0); // otherOut already includes ETF; handled via flag below
+  var oneTimeIn = d.oneTime.saleProceeds + d.oneTime.newLoan + d.oneTime.otherIn;
+  // demo ETF (10,000,000) is stored in oneTime.otherOut; strip it out separately so lever can defer it
+  var etfAmount = 10000000;
+  var oneTimeOutAdj = oneTimeOut - (S.__etfIncluded? etfAmount:0) + (deferredInvest? 0 : (S.__etfIncluded? etfAmount:0));
+  var postCash = base.liquidCash + oneTimeIn - oneTimeOutAdj;
+
+  var rentIncome = lev.keepRental==="是" ? d.monthly.newRent : 0;
+  var postIncome = base.monthlyFixedIncome + d.monthly.incomeDelta + rentIncome + base.irregularAvg;
+  var newMortgage = pmt(d.oneTime.newLoan, S.loan.rate, S.loan.yearsLeft);
+  var postExpense = base.necessaryExpense - S.expense.housing + newMortgage + d.monthly.edu + d.monthly.care + d.monthly.insurance + d.monthly.living;
+  var postInvest = S.expense.invest + d.monthly.investDelta;
+  var postSurplus = postIncome - postExpense - postInvest + d.monthly.other;
+  return {postCash:postCash, postIncome:postIncome, postExpense:postExpense, postInvest:postInvest, postSurplus:postSurplus, newMortgage:newMortgage};
+}
+
+function selectedStresses(){ return STRESS.filter(function(s){return s.selected;}); }
+
+function applyStress(base, dec, stresses, monthIdx){
+  // monthIdx null = permanent aggregate (for comparison table); number = for month-by-month sim
+  var incomeAdj=0, expenseAdj=0, assetPctTotal=0, rateDelta=0, rentAdj=0, cashOneTime=0, rentZeroMonthsLeft=0;
+  stresses.forEach(function(s){
+    var active = (monthIdx===null) || (s.months===0) || (monthIdx<=s.months);
+    if(!active) return;
+    switch(s.kind){
+      case "incomeFixed":
+        var v = s.severity>0? s.severity : Math.round((base.monthlyFixedIncome/2));
+        incomeAdj -= v; break;
+      case "incomePct":
+        var base2 = s.scope==="other" ? (S.income.other||S.income.p1*0.3) : base.monthlyFixedIncome;
+        incomeAdj -= base2*(s.severity/100); break;
+      case "expenseFixed": if(monthIdx===null || s.months===0 || monthIdx<=s.months) expenseAdj += s.severity; break;
+      case "expensePct": expenseAdj += base.necessaryExpense*(s.severity/100); break;
+      case "expensePctOfHousing": expenseAdj += S.expense.housing*(s.severity/100); break;
+      case "oneTime": if(monthIdx===0 || monthIdx===null) cashOneTime += s.severity; break;
+      case "assetPct": assetPctTotal += s.severity; break;
+      case "rate": rateDelta += s.severity; break;
+      case "rentalZero": rentAdj -= S.decision.monthly.newRent; break;
+      case "rentalPct": rentAdj -= S.decision.monthly.newRent*(s.severity/100); break;
+    }
+  });
+  return {incomeAdj:incomeAdj, expenseAdj:expenseAdj, assetPctTotal:Math.min(assetPctTotal,90), rateDelta:rateDelta, rentAdj:rentAdj, cashOneTime:cashOneTime};
+}
+
+function scenario(kind){
+  var base = baseMetrics();
+  var dec = decisionMetrics(base);
+  if(kind==="base"){
+    return {income:dec.postIncome, expense:dec.postExpense, debt:dec.newMortgage, surplus:dec.postSurplus,
+      cash:dec.postCash, invAsset:S.asset.stocks, netAssets:base.netAssets, reserveMonths: dec.postExpense>0? dec.postCash/dec.postExpense:0};
+  }
+  if(kind==="conservative"){
+    var income = dec.postIncome*0.9, expense = dec.postExpense*1.1;
+    var cash = dec.postCash - (dec.postCash*0.1>0? 0:0); // one-time already in postCash; approx apply 10% buffer via cash*0.95
+    cash = base.liquidCash*0.95 + (dec.postCash-base.liquidCash)*1.1;
+    var surplus = income-expense-dec.postInvest;
+    return {income:income, expense:expense, debt:dec.newMortgage, surplus:surplus, cash:cash, invAsset:S.asset.stocks,
+      netAssets:base.netAssets*0.95, reserveMonths: expense>0? cash/expense:0};
+  }
+  // stress
+  var sel = selectedStresses();
+  var adj = applyStress(base, dec, sel, null);
+  var rateAdjusted = pmt(S.decision.oneTime.newLoan, S.loan.rate+adj.rateDelta, S.loan.yearsLeft);
+  var debt = dec.newMortgage + (rateAdjusted-dec.newMortgage);
+  var income = dec.postIncome + adj.incomeAdj + adj.rentAdj;
+  var expense = dec.postExpense + adj.expenseAdj + (rateAdjusted-dec.newMortgage);
+  var cash = dec.postCash - adj.cashOneTime;
+  var invAsset = S.asset.stocks*(1-adj.assetPctTotal/100);
+  var surplus = income-expense-dec.postInvest;
+  var netAssets = base.netAssets - adj.cashOneTime - (S.asset.stocks-invAsset);
+  return {income:income, expense:expense, debt:debt, surplus:surplus, cash:cash, invAsset:invAsset, netAssets:netAssets,
+    reserveMonths: expense>0? cash/expense:0};
+}
+
+function cashPath(){
+  var base=baseMetrics(), dec=decisionMetrics(base);
+  var sel = selectedStresses();
+  var path=[dec.postCash];
+  var cash = dec.postCash;
+  var minCash = cash, minMonth=0, depleteMonth=null;
+  for(var m=1;m<=36;m++){
+    var adj = applyStress(base, dec, sel, m);
+    var rateAdjusted = pmt(S.decision.oneTime.newLoan, S.loan.rate+adj.rateDelta, S.loan.yearsLeft);
+    var monthlyDelta = (dec.postIncome+adj.incomeAdj+adj.rentAdj) - (dec.postExpense+adj.expenseAdj+(rateAdjusted-dec.newMortgage)) - dec.postInvest;
+    cash += monthlyDelta - adj.cashOneTime;
+    path.push(cash);
+    if(cash<minCash){minCash=cash; minMonth=m;}
+    if(cash<0 && depleteMonth===null) depleteMonth=m;
+  }
+  return {path:path, minCash:minCash, minMonth:minMonth, depleteMonth:depleteMonth};
+}
+
+// ---------- rendering ----------
+var TABS = [
+  {id:"info", label:"說明"},
+  {id:"base", label:"1．家庭基準資料"},
+  {id:"decision", label:"2．重大決策輸入"},
+  {id:"stress", label:"3．壓力情境設定"},
+  {id:"compare", label:"4．三情境比較"},
+  {id:"dash", label:"5．結果儀表板"}
+];
+
+function renderTabs(){
+  var tabsEl = $("tabs"); tabsEl.innerHTML="";
+  TABS.forEach(function(t){
+    var b = el("button","tab-btn"+(t.id===activeTab?" active":""), t.label);
+    b.onclick=function(){ activeTab=t.id; renderAll(); };
+    tabsEl.appendChild(b);
+  });
+}
+
+var activeTab = "base";
+
+function numField(container, label, obj, key, group, formula){
+  var f = el("div","field"+(formula?" formula":""));
+  f.appendChild(el("label",null,label));
+  var inp = document.createElement("input");
+  inp.type="number"; inp.value = obj[key]; inp.step="1";
+  if(!formula){
+    inp.oninput=function(){ obj[key]=parseFloat(inp.value)||0; renderAll(); };
+  } else { inp.disabled=true; }
+  f.appendChild(inp);
+  container.appendChild(f);
+}
+
+function renderInfo(){
+  var p = el("div","pane"+(activeTab==="info"?" active":""));
+  var c = el("div","card");
+  c.innerHTML = "<h2>使用說明</h2><p class='lede'>這是壓力測試工具，不是投資報酬保證。所有結果應依家庭實際狀況調整；高波動資產（股票/ETF）不完全等於緊急預備金。</p>"+
+    "<div class='demo-note'><b>目前頁面已預填示範家庭數字</b>（第一人月薪13萬、第二人月薪10萬、現金定存420萬、老房2000萬、換新房3200萬、貸款2560萬），可直接切到「4．三情境比較」「5．結果儀表板」看結果，或回到「1．家庭基準資料」清空改填自己的數字。</div>"+
+    "<p style='font-size:12.5px;'>步驟：① 填家庭基準資料 → ② 填重大決策輸入 → ③ 壓力情境設定勾選最多6種 → ④ 看三情境比較 → ⑤ 看結果儀表板的燈號與建議。</p>"+
+    "<p style='font-size:12.5px;color:var(--ink-soft);'>黃底＝可自行輸入；綠底＝自動計算，不建議修改。</p>";
+  p.appendChild(c);
+  return p;
+}
+
+function renderBase(){
+  var p = el("div","pane"+(activeTab==="base"?" active":""));
+  var base = baseMetrics();
+
+  var kpiRow = el("div","kpi-row");
+  [["家庭淨資產",base.netAssets],["可立即動用現金",base.liquidCash],["每月真正結餘",base.monthlySurplus],["預備金可支撐月數",base.reserveMonths,true]].forEach(function(k){
+    var kpi = el("div","kpi");
+    kpi.appendChild(el("div","l",k[0]));
+    kpi.appendChild(el("div","v num"+(k[1]<0?" bad":" good"), k[2]? (base.reserveMonths.toFixed(1)+" 個月") : ("NT$ "+fmt(k[1]))));
+    kpiRow.appendChild(kpi);
+  });
+  p.appendChild(kpiRow);
+
+  var grid = el("div","grid2");
+
+  var cIncome = el("div","card");
+  cIncome.appendChild(el("h2",null,"收入"));
+  var g1 = el("div","field-group");
+  numField(g1,"第一人固定月收入",S.income,"p1"); numField(g1,"第二人固定月收入",S.income,"p2");
+  numField(g1,"租金淨收入",S.income,"rent"); numField(g1,"其他固定收入",S.income,"other");
+  numField(g1,"年終／獎金年總額",S.income,"bonusAnnual"); numField(g1,"其他不固定收入(年)",S.income,"otherIrregAnnual");
+  cIncome.appendChild(g1);
+  numField(cIncome,"每月固定收入",{v:base.monthlyFixedIncome},"v",null,true);
+  numField(cIncome,"不固定收入月平均",{v:base.irregularAvg},"v",null,true);
+  numField(cIncome,"平均月收入",{v:base.avgMonthlyIncome},"v",null,true);
+  grid.appendChild(cIncome);
+
+  var cExpense = el("div","card");
+  cExpense.appendChild(el("h2",null,"支出"));
+  var g2 = el("div","field-group");
+  numField(g2,"基本生活費",S.expense,"basic"); numField(g2,"現有房貸／房租",S.expense,"housing");
+  numField(g2,"保費月平均",S.expense,"insurance"); numField(g2,"孩子教育費",S.expense,"edu");
+  numField(g2,"孝親費",S.expense,"parents"); numField(g2,"醫療與照顧費",S.expense,"medical");
+  numField(g2,"交通與通訊費",S.expense,"transport"); numField(g2,"稅金/旅遊/修繕(年)",S.expense,"annualMisc");
+  numField(g2,"其他固定支出",S.expense,"other"); numField(g2,"每月固定投資",S.expense,"invest");
+  cExpense.appendChild(g2);
+  numField(cExpense,"每月必要支出（不含投資）",{v:base.necessaryExpense},"v",null,true);
+  grid.appendChild(cExpense);
+
+  var cAsset = el("div","card");
+  cAsset.appendChild(el("h2",null,"資產"));
+  var g3 = el("div","field-group");
+  numField(g3,"活存",S.asset,"cash"); numField(g3,"定存",S.asset,"deposit");
+  numField(g3,"貨幣型/短期可動用",S.asset,"moneymarket"); numField(g3,"股票／ETF／基金",S.asset,"stocks");
+  numField(g3,"儲蓄型保單現金價值",S.asset,"insuranceCV"); numField(g3,"自住房產",S.asset,"homeVal");
+  numField(g3,"出租房產",S.asset,"rentalVal"); numField(g3,"其他資產",S.asset,"other");
+  cAsset.appendChild(g3);
+  grid.appendChild(cAsset);
+
+  var cLiab = el("div","card");
+  cLiab.appendChild(el("h2",null,"負債＋貸款明細"));
+  var g4 = el("div","field-group");
+  numField(g4,"自住房貸餘額",S.liability,"homeLoan"); numField(g4,"出租房貸餘額",S.liability,"rentalLoan");
+  numField(g4,"信用貸款",S.liability,"creditLoan"); numField(g4,"車貸",S.liability,"carLoan");
+  numField(g4,"信用卡循環",S.liability,"ccRevolve"); numField(g4,"其他負債",S.liability,"other");
+  cLiab.appendChild(g4);
+  var g5 = el("div","field-group"); g5.appendChild(el("h3",null,"房貸明細（新增，供利率壓力測試用）"));
+  numField(g5,"貸款剩餘年限",S.loan,"yearsLeft"); numField(g5,"目前年利率(%)",S.loan,"rate");
+  cLiab.appendChild(g5);
+  numField(cLiab,"家庭總資產",{v:base.totalAssets},"v",null,true);
+  numField(cLiab,"家庭總負債",{v:base.totalLiab},"v",null,true);
+  grid.appendChild(cLiab);
+
+  p.appendChild(grid);
+  return p;
+}
+
+function renderDecision(){
+  var p = el("div","pane"+(activeTab==="decision"?" active":""));
+  var base = baseMetrics();
+
+  var cType = el("div","card");
+  cType.appendChild(el("h2",null,"決策類型"));
+  var f = el("div","field");
+  f.appendChild(el("label",null,"本次測試決策"));
+  var sel = document.createElement("select");
+  ["買房","換房","裝潢","生小孩","孩子教育升級","轉職","暫停工作","創業","照顧父母","提早退休","賣房改投資","增加大額投資","增貸","其他"].forEach(function(o){
+    var opt=document.createElement("option"); opt.value=o; opt.textContent=o; if(o===S.decision.type) opt.selected=true; sel.appendChild(opt);
+  });
+  sel.onchange=function(){ S.decision.type=sel.value; };
+  f.appendChild(sel);
+  cType.appendChild(f);
+  p.appendChild(cType);
+
+  var grid = el("div","grid2");
+
+  var c1 = el("div","card");
+  c1.appendChild(el("h2",null,"一次性資金變化"));
+  var g1 = el("div","field-group");
+  numField(g1,"頭期款",S.decision.oneTime,"down"); numField(g1,"交屋款",S.decision.oneTime,"closing");
+  numField(g1,"稅費",S.decision.oneTime,"tax"); numField(g1,"裝潢",S.decision.oneTime,"renovation");
+  numField(g1,"家具家電",S.decision.oneTime,"furniture"); numField(g1,"創業投入",S.decision.oneTime,"biz");
+  numField(g1,"醫療或照顧支出",S.decision.oneTime,"medical"); numField(g1,"預計出售資產所得",S.decision.oneTime,"saleProceeds");
+  numField(g1,"新增貸款取得資金",S.decision.oneTime,"newLoan"); numField(g1,"其他一次性收入",S.decision.oneTime,"otherIn");
+  numField(g1,"其他一次性支出(含大額投資)",S.decision.oneTime,"otherOut");
+  c1.appendChild(g1);
+  grid.appendChild(c1);
+
+  var c2 = el("div","card");
+  c2.appendChild(el("h2",null,"每月現金流變化"));
+  var g2 = el("div","field-group");
+  numField(g2,"新增或減少的固定收入",S.decision.monthly,"incomeDelta");
+  numField(g2,"新增租金收入",S.decision.monthly,"newRent");
+  numField(g2,"新增教育費",S.decision.monthly,"edu"); numField(g2,"新增照顧費",S.decision.monthly,"care");
+  numField(g2,"新增保費",S.decision.monthly,"insurance"); numField(g2,"新增生活費",S.decision.monthly,"living");
+  numField(g2,"新增或減少的投資金額",S.decision.monthly,"investDelta"); numField(g2,"其他每月變化",S.decision.monthly,"other");
+  var dec = decisionMetrics(base);
+  numField(g2,"新增房貸月付金（PMT自動試算）",{v:dec.newMortgage},"v",null,true);
+  c2.appendChild(g2);
+  grid.appendChild(c2);
+  p.appendChild(grid);
+
+  var c3 = el("div","card");
+  c3.appendChild(el("h2",null,"快速槓桿（可切換的降低方案）"));
+  var lr1 = el("div","lever-row");
+  lr1.appendChild(el("span",null,"是否保留老房／原資產出租"));
+  var s1=document.createElement("select"); ["是","否"].forEach(function(o){var op=document.createElement("option");op.value=o;op.textContent=o;if(o===S.lever.keepRental)op.selected=true;s1.appendChild(op);});
+  s1.onchange=function(){S.lever.keepRental=s1.value; renderAll();}; lr1.appendChild(s1);
+  c3.appendChild(lr1);
+
+  var lr2 = el("div","lever-row");
+  lr2.appendChild(el("span",null,"是否暫緩本次大額投資（如ETF）"));
+  var s2=document.createElement("select"); ["是","否"].forEach(function(o){var op=document.createElement("option");op.value=o;op.textContent=o;if(o===S.lever.deferInvest)op.selected=true;s2.appendChild(op);});
+  s2.onchange=function(){S.lever.deferInvest=s2.value; renderAll();}; lr2.appendChild(s2);
+  c3.appendChild(lr2);
+
+  var lr3 = el("div","lever-row");
+  lr3.appendChild(el("span",null,"裝潢預算調整比例(%，如 -20)"));
+  var i3=document.createElement("input"); i3.type="number"; i3.value=S.lever.renovAdjustPct;
+  i3.oninput=function(){S.lever.renovAdjustPct=parseFloat(i3.value)||0; renderAll();}; lr3.appendChild(i3);
+  c3.appendChild(lr3);
+  p.appendChild(c3);
+
+  var kpiRow = el("div","kpi-row");
+  [["決策後可動用現金",dec.postCash],["決策後每月結餘",dec.postSurplus]].forEach(function(k){
+    var kpi=el("div","kpi"); kpi.appendChild(el("div","l",k[0]));
+    kpi.appendChild(el("div","v num"+(k[1]<0?" bad":" good"),"NT$ "+fmt(k[1]))); kpiRow.appendChild(kpi);
+  });
+  p.appendChild(kpiRow);
+  return p;
+}
+
+function renderStress(){
+  var p = el("div","pane"+(activeTab==="stress"?" active":""));
+  var count = selectedStresses().length;
+  var counterEl = el("div","counter"+(count>6?" over":""), "已選 "+count+" / 建議上限 6 種");
+  p.appendChild(counterEl);
+
+  var cats = {};
+  STRESS.forEach(function(s){ (cats[s.cat]=cats[s.cat]||[]).push(s); });
+  Object.keys(cats).forEach(function(cat){
+    var block = el("div","cat-block");
+    block.appendChild(el("div","cat-head","<h3>"+cat+"</h3>"));
+    cats[cat].forEach(function(s){
+      var row = el("div","stress-row"+(s.selected?" selected":""));
+      var cb = document.createElement("input"); cb.type="checkbox"; cb.checked=s.selected;
+      cb.onchange=function(){ s.selected=cb.checked; renderAll(); };
+      row.appendChild(cb);
+      row.appendChild(el("div","name", s.name + (s.kind==="incomeFixed"&&s.severity===0? " <span style='color:var(--ink-faint);font-size:10.5px;'>(預設抓半數收入)</span>":"")));
+      var sevInp = document.createElement("input"); sevInp.type="number"; sevInp.value=s.severity;
+      sevInp.oninput=function(){ s.severity=parseFloat(sevInp.value)||0; renderAll(); };
+      row.appendChild(sevInp);
+      var moInp = document.createElement("input"); moInp.type="number"; moInp.value=s.months; moInp.title="持續月數(0=永久/一次性)";
+      moInp.oninput=function(){ s.months=parseFloat(moInp.value)||0; renderAll(); };
+      row.appendChild(moInp);
+      block.appendChild(row);
+    });
+    p.appendChild(block);
+  });
+  return p;
+}
+
+function exportCSV(rows, filename){
+  var csv = rows.map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+  var bom = '﻿';
+  function tryExt(ext){
+    return window.claude.downloads.save({filename:filename+"."+ext, data: bom+csv});
+  }
+  tryExt('csv').then(function(){ showToast('已匯出 '+filename+'.csv'); }).catch(function(err){
+    if(err && err.code==="extension_not_enabled"){
+      tryExt('txt').then(function(){ showToast('已匯出 '+filename+'.txt（此環境不支援.csv）'); }).catch(function(){ showToast('匯出失敗：'+(err.message||err.code)); });
+    } else if(err && err.code==="declined"){ showToast('已取消匯出'); }
+    else { showToast('匯出失敗：'+(err&&err.message||'未知錯誤')); }
+  });
+}
+function showToast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(function(){t.classList.remove("show");},2500); }
+
+function renderCompare(){
+  var p = el("div","pane"+(activeTab==="compare"?" active":""));
+  var b = scenario("base"), c = scenario("conservative"), s = scenario("stress");
+  var rows = [
+    ["每月固定收入",b.income,c.income,s.income],
+    ["每月必要支出",b.expense,c.expense,s.expense],
+    ["每月房貸/債務支出",b.debt,c.debt,s.debt],
+    ["每月真正結餘",b.surplus,c.surplus,s.surplus],
+    ["決策後可動用現金",b.cash,c.cash,s.cash],
+    ["投資資產價值",b.invAsset,c.invAsset,s.invAsset],
+    ["家庭淨資產",b.netAssets,c.netAssets,s.netAssets],
+    ["預備金可支撐月數", b.reserveMonths.toFixed(1), c.reserveMonths.toFixed(1), s.reserveMonths.toFixed(1)]
+  ];
+  var card = el("div","card");
+  card.appendChild(el("h2",null,"三情境比較"));
+  card.appendChild(el("p","lede","基本＝目前規劃；保守＝收入×0.9、支出×1.1；壓力＝套用「3．壓力情境設定」目前勾選的組合。"));
+  var tw = el("div","tbl-wrap");
+  var t = document.createElement("table");
+  t.innerHTML = "<thead><tr><th>指標</th><th>基本情境</th><th>保守情境</th><th>壓力情境</th></tr></thead>";
+  var tb = document.createElement("tbody");
+  rows.forEach(function(r){
+    var tr=document.createElement("tr");
+    tr.innerHTML = "<td>"+r[0]+"</td><td class='r num'>"+(typeof r[1]==='number'?fmt(r[1]):r[1])+"</td>"+
+      "<td class='r num'>"+(typeof r[2]==='number'?fmt(r[2]):r[2])+"</td><td class='r num'>"+(typeof r[3]==='number'?fmt(r[3]):r[3])+"</td>";
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb); tw.appendChild(t); card.appendChild(tw);
+  var btn = el("button","btn secondary","匯出這張比較表 (CSV)");
+  btn.style.marginTop="12px";
+  btn.onclick=function(){
+    var csvRows=[["指標","基本情境","保守情境","壓力情境"]].concat(rows.map(function(r){return [r[0], (typeof r[1]==='number'?Math.round(r[1]):r[1]), (typeof r[2]==='number'?Math.round(r[2]):r[2]), (typeof r[3]==='number'?Math.round(r[3]):r[3])];}));
+    exportCSV(csvRows, "三情境比較_"+S.decision.type);
+  };
+  card.appendChild(btn);
+  p.appendChild(card);
+  return p;
+}
+
+function renderDash(){
+  var p = el("div","pane"+(activeTab==="dash"?" active":""));
+  var b = scenario("base"), c = scenario("conservative"), s = scenario("stress");
+  var cp = cashPath();
+
+  var cThresh = el("div","card");
+  cThresh.appendChild(el("h2",null,"燈號門檻（可自行設定）"));
+  var g = el("div","field-group");
+  numField(g,"安全結餘門檻(元/月)",S.thresholds,"safeBalance");
+  numField(g,"安全預備金月數門檻",S.thresholds,"safeMonths");
+  numField(g,"警戒預備金月數門檻",S.thresholds,"warnMonths");
+  cThresh.appendChild(g);
+  p.appendChild(cThresh);
+
+  function light(surplus, months){
+    if(surplus>=S.thresholds.safeBalance && months>=S.thresholds.safeMonths) return "green";
+    if(surplus>=0 && months>=S.thresholds.warnMonths) return "yellow";
+    return "red";
+  }
+  var lg = light(s.surplus, s.reserveMonths);
+  var labelMap={green:"綠燈：安全",yellow:"黃燈：可維持但空間有限",red:"紅燈：需要調整"};
+
+  var cLight = el("div","card");
+  cLight.appendChild(el("h2",null,"壓力情境燈號"));
+  cLight.appendChild(el("span","light "+lg,"<span class='dot'></span>"+labelMap[lg]));
+  p.appendChild(cLight);
+
+  var kpiRow = el("div","kpi-row");
+  [["壓力情境每月結餘",s.surplus],["壓力情境可動用現金",s.cash],["現金最低點(36個月內)",cp.minCash],["家庭淨資產(壓力情境)",s.netAssets]].forEach(function(k){
+    var kpi=el("div","kpi"); kpi.appendChild(el("div","l",k[0]));
+    kpi.appendChild(el("div","v num"+(k[1]<0?" bad":" good"),"NT$ "+fmt(k[1]))); kpiRow.appendChild(kpi);
+  });
+  p.appendChild(kpiRow);
+
+  var cChart = el("div","card");
+  cChart.appendChild(el("h2",null,"三情境每月真正結餘"));
+  var bc = el("div","bar-chart");
+  var maxAbs = Math.max(Math.abs(b.surplus),Math.abs(c.surplus),Math.abs(s.surplus),1);
+  [["基本",b.surplus,"var(--good)"],["保守",c.surplus,"var(--mid)"],["壓力",s.surplus,"var(--high)"]].forEach(function(x){
+    var col = el("div","bar-col");
+    col.appendChild(el("div","val num","NT$"+fmt(x[1])));
+    var bar = el("div","bar");
+    var h = Math.max(6, Math.abs(x[1])/maxAbs*100);
+    bar.style.height=h+"%"; bar.style.background=x[2];
+    col.appendChild(bar);
+    col.appendChild(el("div","lbl",x[0]));
+    bc.appendChild(col);
+  });
+  cChart.appendChild(bc);
+  p.appendChild(cChart);
+
+  var cCash = el("div","card");
+  cCash.appendChild(el("h2",null,"壓力情境：可動用現金逐月推演（36個月）"));
+  if(cp.depleteMonth){
+    cCash.appendChild(el("p","lede","⚠️ 預估第 "+cp.depleteMonth+" 個月現金可能轉負。"));
+  } else {
+    cCash.appendChild(el("p","lede","36個月內現金未見底，最低點約在第 "+cp.minMonth+" 個月，剩 NT$"+fmt(cp.minCash)+"。"));
+  }
+  p.appendChild(cCash);
+
+  var cRec = el("div","card");
+  cRec.appendChild(el("h2",null,"建議優先調整項目"));
+  var recs=[];
+  if(s.surplus<0) recs.push("每月結餘為負，建議每月投資額暫時降低至少 NT$"+fmt(Math.abs(s.surplus))+"，或增加同等穩定收入。");
+  if(s.reserveMonths<S.thresholds.warnMonths) recs.push("預備金月數低於警戒值，建議決策後至少保留 NT$"+fmt(S.thresholds.safeMonths*s.expense)+" 現金再執行。");
+  if(cp.depleteMonth) recs.push("現金預估在第"+cp.depleteMonth+"個月見底，建議延後執行此決策，或先累積至少"+Math.ceil(cp.depleteMonth/3)+"個月的額外預備金。");
+  if(S.decision.oneTime.renovation>0) recs.push("裝潢預算若降低20%，可減少一次性支出約 NT$"+fmt(S.decision.oneTime.renovation*0.2)+"。");
+  if(s.debt/ (s.income||1) > 0.4) recs.push("房貸／債務支出占固定收入超過40%，建議房貸月付金上限抓在 NT$"+fmt(s.income*0.35)+" 以內。");
+  if(recs.length===0) recs.push("目前壓力情境下財務結構穩健，維持現有規劃即可。");
+  var ul = el("ul","rec-list"); recs.forEach(function(r){ ul.appendChild(el("li",null,r)); });
+  cRec.appendChild(ul);
+  p.appendChild(cRec);
+
+  return p;
+}
+
+function renderAll(){
+  renderTabs();
+  var panes = $("panes"); panes.innerHTML="";
+  panes.appendChild(renderInfo());
+  panes.appendChild(renderBase());
+  panes.appendChild(renderDecision());
+  panes.appendChild(renderStress());
+  panes.appendChild(renderCompare());
+  panes.appendChild(renderDash());
+}
+
+S.__etfIncluded = true;
+renderAll();
+})();
+</script>
